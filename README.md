@@ -14,6 +14,12 @@ Your score is how many seconds you stay alive.
 Move with `WASD` or the arrow keys. Press `` ` `` to toggle a debug view that
 draws the real board; it is off by default and only exists for development.
 
+When you are caught, the game finally shows you the board: a map tracing where
+you and the monster each actually went, faint at the start of the run and bright
+at the moment it caught you. It is the one time the game is willing to be looked
+at, and it is usually where you find out that the thing you were sure was above
+you had been circling below the whole time.
+
 ## Running it locally
 
 ES modules need to be served over HTTP, so open it through a local server rather
@@ -92,11 +98,13 @@ acceleration.
 ## Layout
 
 ```
-index.html            text chrome only; no board is ever drawn
+index.html            text chrome only; no board is drawn during play
 src/logic.js          pure state stepping + the audio mapping curves
 src/audio.js          the Web Audio graph
+src/map.js            canvas rendering: the end-of-run map and the debug board
 src/main.js           frame loop, input, DOM
 test/logic.test.js    unit tests for the mechanics and the mappings
+test/map.test.js      unit tests for the board-to-canvas projection
 CNAME                 custom domain for GitHub Pages
 .nojekyll             skip the Jekyll build; nothing here needs it
 ```

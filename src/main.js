@@ -1,5 +1,4 @@
 import {
-  CONFIG,
   createState,
   step,
   panFor,
@@ -9,9 +8,11 @@ import {
   monsterDistance,
 } from './logic.js';
 import { AudioEngine } from './audio.js';
+import { drawLiveBoard, drawPathMap, canvasHeightFor } from './map.js';
 
 const COUNTDOWN = 1.8; // seconds of "3 . 2 . 1 . go" before the clock starts
 const BUMP_COOLDOWN = 0.25; // seconds between wall thuds, so scraping isn't a buzzsaw
+const TRAIL_INTERVAL = 0.04; // 25Hz is plenty for a smooth line, and keeps the arrays small
 const BEST_KEY = 'pitchBlack.best';
 
 const el = {
@@ -25,6 +26,7 @@ const el = {
   best: document.getElementById('best'),
   againBtn: document.getElementById('againBtn'),
   debug: document.getElementById('debug'),
+  map: document.getElementById('map'),
 };
 
 const engine = new AudioEngine();
@@ -36,6 +38,8 @@ let countdown = 0;
 let bumpTimer = 0;
 let paused = false;
 let lastFrame = 0;
+let trail = { player: [], monster: [] };
+let trailTimer = 0;
 
 // --- input ---
 
@@ -118,6 +122,8 @@ function beginRun() {
   mode = 'countdown';
   bumpTimer = 0;
   paused = false;
+  trail = { player: [], monster: [] };
+  trailTimer = 0;
 
   engine.beep(660, { delay: 0.0 });
   engine.beep(660, { delay: 0.6 });
@@ -135,6 +141,9 @@ function endRun() {
   mode = 'dead';
   engine.silenceMonster();
   engine.death();
+
+  recordTrail(); // the catch itself, so the two lines meet on the map
+  drawPathMap(el.map, trail);
 
   const score = state.t;
   const previous = Number(localStorage.getItem(BEST_KEY)) || 0;
@@ -165,6 +174,7 @@ function frame(now) {
     if (countdown <= 0) {
       mode = 'playing';
       el.timeLabel.textContent = 'seconds alive';
+      recordTrail(); // anchor both paths at their starting positions
     }
   } else {
     const next = step(state, dt, held);
@@ -180,13 +190,24 @@ function frame(now) {
     driveAudio(state);
     el.time.textContent = state.t.toFixed(1);
 
+    trailTimer -= dt;
+    if (trailTimer <= 0) {
+      trailTimer = TRAIL_INTERVAL;
+      recordTrail();
+    }
+
     if (wasAlive && !state.alive) {
       endRun();
       return;
     }
   }
 
-  if (!el.debug.hidden) draw(state);
+  if (!el.debug.hidden) drawLiveBoard(el.debug, state);
+}
+
+function recordTrail() {
+  trail.player.push({ x: state.player.x, y: state.player.y });
+  trail.monster.push({ x: state.monster.x, y: state.monster.y });
 }
 
 function driveAudio(s) {
@@ -199,27 +220,10 @@ function driveAudio(s) {
   });
 }
 
-// --- debug view (off by default; the game is meant to be played blind) ---
-
-function draw(s) {
-  const ctx = el.debug.getContext('2d');
-  const scale = el.debug.width / CONFIG.board.w;
-  ctx.fillStyle = '#0b0b0f';
-  ctx.fillRect(0, 0, el.debug.width, el.debug.height);
-  ctx.strokeStyle = '#333';
-  ctx.strokeRect(0.5, 0.5, el.debug.width - 1, el.debug.height - 1);
-
-  const box = (o, size, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect((o.x - size / 2) * scale, (o.y - size / 2) * scale, size * scale, size * scale);
-  };
-  box(s.player, CONFIG.player.size, '#4ade80');
-  box(s.monster, CONFIG.monster.size, '#f87171');
-}
-
 // --- boot ---
 
 const best = Number(localStorage.getItem(BEST_KEY)) || 0;
 if (best > 0) el.best.textContent = `best ${best.toFixed(1)}`;
-el.debug.height = Math.round(el.debug.width * (CONFIG.board.h / CONFIG.board.w));
+el.debug.height = canvasHeightFor(el.debug.width);
+el.map.height = canvasHeightFor(el.map.width);
 requestAnimationFrame(frame);
