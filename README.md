@@ -37,47 +37,52 @@ an edge is what actually kills you.
 ## Difficulty
 
 The monster holds still for a 1.5s grace period so you can locate it, then
-accelerates forever: `speed(t) = 60 + 2·t` units/sec against your constant 220.
-It also steers with lag rather than turning on a dime, which is what makes
+accelerates forever: `speed(t) = 60 + 2.75·t` units/sec against your constant
+220. It also steers with lag rather than turning on a dime, which is what makes
 juking work.
 
-Because it accelerates without a cap, every run ends. It starts far slower than
-you and only out-runs you at **81 seconds**, so the game is not a footrace — you
-lose by misreading where it is, or by letting it pin you against an edge, long
-before it is physically faster than you.
+It starts far slower than you and out-runs you at **60 seconds**. Before that
+you lose by misreading where it is, or by letting it pin you against an edge.
+After it, raw speed is on its side and you are living on its turning circle
+alone.
 
 ### What counts as a good score
 
 | Score | What it means |
 | --- | --- |
 | ~11s | You did not move. |
-| ~20s | About what running blindly in a straight line gets you. |
-| 30s | Solid. Roughly the median for a player who reads the cues well. |
-| **60s** | A good run. ~10% of strong simulated runs reach it. |
-| 75s+ | Excellent — near the top of anything the simulation produced. |
-| 81s+ | The monster is now faster than you. Pure jinking from here. |
+| ~19s | About what running blindly in a straight line gets you. |
+| 30s | Solid — you are reading the cues. |
+| **60s** | A good run, and the moment the monster becomes faster than you. |
+| 90s+ | You are surviving purely on out-turning something quicker than you. |
 
-**A minute is a good score.** Under a slower monster the early game is much more
-forgiving, so the difficulty is now about sustained accurate listening rather
-than surviving one early rush.
+**A minute is the number to beat**, because that is where the game stops being
+about navigation and starts being about reflexes.
 
 ### Balance notes
 
-These numbers came from simulation rather than guesswork (`npm test` covers the
-mechanics; the tuning sweep itself was a throwaway script). What it showed:
+Tuning was driven by simulation rather than guesswork — a scripted evader with
+adjustable reaction lag and positional noise, standing in for how coarsely a
+human can read the cues by ear. What it showed:
 
-- A player who stands still dies at 11.3s, and one who flees in a straight line
-  dies at 19.6s, because fleeing straight runs you into a wall.
+- A player who stands still dies at 10.9s, and one who flees in a straight line
+  dies at 18.5s, because fleeing straight runs you into a wall.
 - The board had to grow from 1000×700 to 1200×850 to leave room to circle.
-- Speed was retuned from `100 + 8·t` down to `60 + 2·t` to move a good run from
-  ~20s up to ~60s. The earlier, faster settings produced a hard wall: simulated
-  blind play piled up at 11–15s and essentially nothing survived past 22s.
-- At the current settings, strong simulated play medians ~31s, reaches ~58s at
-  the 90th percentile, and tops out near 73s.
-- The trade-off of the slower monster is that the acceleration crossover moved
-  out to 81s, past where most runs end. The ramp is now a slow squeeze you feel
-  as steadily less room to manoeuvre, rather than a moment where it overtakes
-  you.
+- Speed went from `100 + 8·t` to `60 + 2.75·t`. The original was a hard wall:
+  simulated blind play piled up at 11–15s and almost nothing survived past 22s.
+
+**A caveat on all of the above.** The simulated evader is a greedy 0.6s
+lookahead over nine discrete inputs, and it consistently *understates* human
+play — real players learn to bait the monster's steering lag, which the model
+has no way to represent. An earlier tuning that the simulation put at ~58s for
+strong play turned out to be comfortably beatable past 60s by hand. The numbers
+below are a floor, not a ceiling.
+
+Note also that the 60s crossover is not a hard cap. Being faster than you is not
+the same as catching you: because the monster still steers with lag, a sharp
+player can keep out-turning it well past the crossover. If runs ever need a
+firmer ceiling, raising `turnLerp` (less steering lag) is the lever, not more
+acceleration.
 
 ## Layout
 

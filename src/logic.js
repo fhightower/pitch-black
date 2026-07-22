@@ -4,16 +4,16 @@
 // pan/pitch/gain curves can be exercised in plain node. Everything that makes
 // noise or draws pixels lives in audio.js / main.js.
 
-// Tuned by simulation (see the balance notes in README) so that a good run
-// lands around a minute: strong play medians ~31s and reaches ~58s at the 90th
-// percentile.
+// Tuned so the monster's speed crosses the player's at ~60s: long enough for a
+// good run to feel like an achievement, but with a hard ceiling that stops the
+// late game dragging on once you have the cues figured out.
 export const CONFIG = {
   board: { w: 1200, h: 850 },
   player: { size: 24, speed: 220 },
   monster: {
     size: 28,
     baseSpeed: 60, // u/s at the moment the grace period ends
-    accel: 2.0, // extra u/s for every second the player survives
+    accel: 2.75, // extra u/s for every second the player survives
     turnLerp: 3.5, // how fast velocity swings toward the player (1/s)
   },
   gracePeriod: 1.5, // seconds the monster holds still so you can locate it
