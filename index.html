@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pitch Black</title>
+    <!-- Inlined so the browser's automatic /favicon.ico request stops 404ing. -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0f'/%3E%3Crect x='5' y='5' width='9' height='9' fill='%234ade80'/%3E%3Crect x='18' y='18' width='10' height='10' fill='%23f87171'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Pitch Black</h1>
+
+      <section id="start">
+        <p class="lead">Headphones on. There is nothing to look at.</p>
+        <ul class="rules">
+          <li><b>Stereo</b> &mdash; which side of you the monster is on</li>
+          <li><b>Pitch</b> &mdash; high means above you, low means below</li>
+          <li><b>Volume</b> &mdash; how close it is</li>
+          <li><b>Pulsing</b> &mdash; it is nearly on top of you</li>
+        </ul>
+        <p class="keys">
+          Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.
+          A dull knock means you backed into a wall. It gets faster the longer you last.
+        </p>
+        <button id="startBtn">Start</button>
+      </section>
+
+      <section id="hud" hidden>
+        <div id="time">0.0</div>
+        <div id="timeLabel" class="label">seconds alive</div>
+      </section>
+
+      <section id="over" hidden>
+        <p class="caught">Caught</p>
+        <div id="final">0.0</div>
+        <div class="label">seconds alive</div>
+        <p id="best" class="best"></p>
+        <button id="againBtn">Again</button>
+      </section>
+
+      <canvas id="debug" width="480" height="336" hidden></canvas>
+      <p class="hint">Press <kbd>`</kbd> for the debug view.</p>
+    </main>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
