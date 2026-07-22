@@ -1,11 +1,20 @@
 # Pitch Black
 
+**Play it: <https://pitch-black.hightower.space/>**
+
 A chase game with no picture. You are a square on a rectangular board, something
 is hunting you, and the only way to know where it is is to listen.
 
 Your score is how many seconds you stay alive.
 
 ## Play
+
+**Headphones are required** — the whole game is in the stereo field.
+
+Move with `WASD` or the arrow keys. Press `` ` `` to toggle a debug view that
+draws the real board; it is off by default and only exists for development.
+
+## Running it locally
 
 ES modules need to be served over HTTP, so open it through a local server rather
 than double-clicking the file:
@@ -14,11 +23,7 @@ than double-clicking the file:
 npm run serve      # python3 -m http.server 8000
 ```
 
-Then visit <http://localhost:8000/>. **Headphones are required** — the whole game
-is in the stereo field.
-
-Move with `WASD` or the arrow keys. Press `` ` `` to toggle a debug view that
-draws the real board; it is off by default and only exists for development.
+Then visit <http://localhost:8000/>.
 
 ## How the monster is rendered in sound
 
@@ -92,6 +97,8 @@ src/logic.js          pure state stepping + the audio mapping curves
 src/audio.js          the Web Audio graph
 src/main.js           frame loop, input, DOM
 test/logic.test.js    unit tests for the mechanics and the mappings
+CNAME                 custom domain for GitHub Pages
+.nojekyll             skip the Jekyll build; nothing here needs it
 ```
 
 `logic.js` deliberately touches neither the DOM nor Web Audio, so the physics
@@ -100,3 +107,18 @@ and the pan/pitch/gain curves are testable in plain node:
 ```sh
 npm test
 ```
+
+## Deployment
+
+Served by GitHub Pages from `main` at the repo root — no build step, no CI.
+Pushing to `main` republishes.
+
+Two details worth remembering if this ever needs re-pointing:
+
+- `CNAME` holds the custom domain. Keep it committed; without it in the repo,
+  the domain setting can be dropped on a later push.
+- The DNS record (`pitch-black` CNAME → `fhightower.github.io`, on Cloudflare)
+  must be **DNS only, not proxied**. Behind Cloudflare's proxy, GitHub cannot
+  complete the ACME challenge and certificate issuance hangs indefinitely. If
+  the proxy is ever turned on, Cloudflare's SSL/TLS mode has to be Full or
+  Full (strict) — "Flexible" plus Pages' enforced HTTPS is a redirect loop.
