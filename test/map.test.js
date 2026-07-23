@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/logic.js';
-import { projectToCanvas, canvasHeightFor } from '../src/map.js';
+import { projectToCanvas, canvasHeightFor, trailCount } from '../src/map.js';
 
 const BOARD = CONFIG.board;
 
@@ -35,4 +35,18 @@ test('canvas height preserves the board aspect ratio', () => {
   const height = canvasHeightFor(width, BOARD);
   const boardRatio = BOARD.h / BOARD.w;
   assert.ok(Math.abs(height / width - boardRatio) < 0.005);
+});
+
+test('a replay position draws that many samples', () => {
+  const points = [0, 1, 2, 3, 4].map((i) => ({ x: i, y: i }));
+  assert.equal(trailCount(points, 3), 3);
+  assert.equal(trailCount(points, 3.9), 3); // partial samples do not appear early
+});
+
+test('a replay position never runs off either end of the trail', () => {
+  const points = [0, 1, 2].map((i) => ({ x: i, y: i }));
+  assert.equal(trailCount(points, 99), 3);
+  assert.equal(trailCount(points, 0), 1); // always something on screen
+  assert.equal(trailCount(points), 3); // no position given means the finished map
+  assert.equal(trailCount([], 5), 0);
 });

@@ -94,6 +94,25 @@ button:hover {
   background: #ffc94d;
 }
 
+/* Secondary action — present, but never competing with "Again". */
+button.ghost {
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid #33323a;
+}
+
+button.ghost:hover {
+  color: var(--ink);
+  background: #17171d;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
 #time,
 #final {
   font-size: clamp(4rem, 18vw, 7rem);

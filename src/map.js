@@ -25,27 +25,40 @@ function paintBoard(ctx, width, height) {
   ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 }
 
+/** How many samples of a trail to draw, given a replay position. */
+export function trailCount(points, upTo = Infinity) {
+  if (!points || points.length === 0) return 0;
+  return Math.max(1, Math.min(points.length, Math.floor(upTo)));
+}
+
 /**
  * The end-of-run reveal: where you both actually went.
  *
  * Each path is stroked segment by segment with a rising alpha, so the faint
  * end is the start of the run and the bright end is the moment you were
  * caught. That is the only cue for which way time ran.
+ *
+ * `upTo` draws only the first N samples, which is what the replay animates.
+ * The alpha ramp stays anchored to the full trail length either way, so a
+ * paused replay looks exactly like the finished map does at that point.
  */
-export function drawPathMap(canvas, trail, cfg = CONFIG) {
+export function drawPathMap(canvas, trail, upTo = Infinity, cfg = CONFIG) {
   const ctx = canvas.getContext('2d');
   const { width, height } = canvas;
   paintBoard(ctx, width, height);
 
+  const monsterCount = trailCount(trail.monster, upTo);
+  const playerCount = trailCount(trail.player, upTo);
+
   // Monster underneath, so the player's line stays readable where they cross.
-  strokeTrail(ctx, trail.monster, MONSTER_COLOR, width, height, cfg);
-  strokeTrail(ctx, trail.player, PLAYER_COLOR, width, height, cfg);
+  strokeTrail(ctx, trail.monster, MONSTER_COLOR, width, height, cfg, monsterCount);
+  strokeTrail(ctx, trail.player, PLAYER_COLOR, width, height, cfg, playerCount);
 
-  endpoints(ctx, trail.monster, MONSTER_COLOR, width, height, cfg);
-  endpoints(ctx, trail.player, PLAYER_COLOR, width, height, cfg);
+  endpoints(ctx, trail.monster, MONSTER_COLOR, width, height, cfg, monsterCount);
+  endpoints(ctx, trail.player, PLAYER_COLOR, width, height, cfg, playerCount);
 
-  // Ring the spot where it caught you.
-  const last = trail.player[trail.player.length - 1];
+  // Ring the spot where it caught you — only once the replay has got there.
+  const last = playerCount === trail.player?.length ? trail.player[playerCount - 1] : null;
   if (last) {
     const p = projectToCanvas(last, cfg.board, width, height);
     ctx.globalAlpha = 0.9;
@@ -58,13 +71,13 @@ export function drawPathMap(canvas, trail, cfg = CONFIG) {
   }
 }
 
-function strokeTrail(ctx, points, color, width, height, cfg) {
-  if (!points || points.length < 2) return;
+function strokeTrail(ctx, points, color, width, height, cfg, count = points?.length ?? 0) {
+  if (!points || count < 2) return;
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (let i = 1; i < points.length; i++) {
+  for (let i = 1; i < count; i++) {
     const a = projectToCanvas(points[i - 1], cfg.board, width, height);
     const b = projectToCanvas(points[i], cfg.board, width, height);
     ctx.globalAlpha = 0.12 + 0.88 * (i / (points.length - 1));
@@ -76,11 +89,11 @@ function strokeTrail(ctx, points, color, width, height, cfg) {
   ctx.globalAlpha = 1;
 }
 
-/** Hollow ring where it began, solid dot where it ended. */
-function endpoints(ctx, points, color, width, height, cfg) {
-  if (!points || points.length === 0) return;
+/** Hollow ring where it began, solid dot at the head of the drawn path. */
+function endpoints(ctx, points, color, width, height, cfg, count = points?.length ?? 0) {
+  if (!points || count === 0) return;
   const start = projectToCanvas(points[0], cfg.board, width, height);
-  const end = projectToCanvas(points[points.length - 1], cfg.board, width, height);
+  const end = projectToCanvas(points[count - 1], cfg.board, width, height);
 
   ctx.globalAlpha = 0.55;
   ctx.strokeStyle = color;

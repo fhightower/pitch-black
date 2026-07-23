@@ -13,6 +13,7 @@ import { drawLiveBoard, drawPathMap, canvasHeightFor } from './map.js';
 const COUNTDOWN = 1.8; // seconds of "3 . 2 . 1 . go" before the clock starts
 const BUMP_COOLDOWN = 0.25; // seconds between wall thuds, so scraping isn't a buzzsaw
 const TRAIL_INTERVAL = 0.04; // 25Hz is plenty for a smooth line, and keeps the arrays small
+const REPLAY_RATE = 5; // faster than life; watching a 60s run back in real time is a chore
 const BEST_KEY = 'pitchBlack.best';
 
 const el = {
@@ -25,6 +26,7 @@ const el = {
   final: document.getElementById('final'),
   best: document.getElementById('best'),
   againBtn: document.getElementById('againBtn'),
+  replayBtn: document.getElementById('replayBtn'),
   debug: document.getElementById('debug'),
   map: document.getElementById('map'),
 };
@@ -41,6 +43,8 @@ let lastFrame = 0;
 let trail = { player: [], monster: [] };
 let trailTimer = 0;
 let debugUsed = false; // seeing the board once taints the whole run, not just the moment
+let replayAt = 0; // position in the trail arrays, in samples
+let replaying = false;
 
 // --- input ---
 
@@ -86,6 +90,7 @@ addEventListener('keyup', (e) => {
 
 el.startBtn.addEventListener('click', beginRun);
 el.againBtn.addEventListener('click', beginRun);
+el.replayBtn.addEventListener('click', startReplay);
 
 // Losing while tabbed away would be unfair, and nobody wants the monster
 // droning at an empty room.
@@ -127,6 +132,7 @@ function beginRun() {
   trail = { player: [], monster: [] };
   trailTimer = 0;
   debugUsed = !el.debug.hidden; // left open from the last run, so this one starts tainted
+  replaying = false;
 
   engine.beep(660, { delay: 0.0 });
   engine.beep(660, { delay: 0.6 });
@@ -146,7 +152,7 @@ function endRun() {
   engine.death();
 
   recordTrail(); // the catch itself, so the two lines meet on the map
-  drawPathMap(el.map, trail);
+  startReplay();
 
   const score = state.t;
   const previous = Number(localStorage.getItem(BEST_KEY)) || 0;
@@ -165,6 +171,35 @@ function endRun() {
   el.over.hidden = false;
 }
 
+// --- replay ---
+
+/**
+ * Walk the recorded trails back onto the map. A run shorter than two samples
+ * has nothing to animate, so it just lands on the finished map.
+ */
+function startReplay() {
+  const total = trail.player.length;
+  if (total < 2) {
+    replaying = false;
+    drawPathMap(el.map, trail);
+    return;
+  }
+  replayAt = 1;
+  replaying = true;
+  drawPathMap(el.map, trail, replayAt);
+}
+
+function advanceReplay(dt) {
+  if (!replaying) return;
+  const total = trail.player.length;
+  replayAt += (dt * REPLAY_RATE) / TRAIL_INTERVAL;
+  if (replayAt >= total) {
+    replayAt = total;
+    replaying = false; // settle on the full map and stay there
+  }
+  drawPathMap(el.map, trail, replayAt);
+}
+
 // --- frame loop ---
 
 function frame(now) {
@@ -172,7 +207,11 @@ function frame(now) {
 
   const dt = Math.min((now - lastFrame) / 1000, 0.1);
   lastFrame = now;
-  if (paused || mode === 'menu' || mode === 'dead') return;
+  if (mode === 'dead') {
+    advanceReplay(dt);
+    return;
+  }
+  if (paused || mode === 'menu') return;
 
   if (mode === 'countdown') {
     countdown -= dt;
