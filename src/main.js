@@ -40,6 +40,7 @@ let paused = false;
 let lastFrame = 0;
 let trail = { player: [], monster: [] };
 let trailTimer = 0;
+let debugUsed = false; // seeing the board once taints the whole run, not just the moment
 
 // --- input ---
 
@@ -65,6 +66,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Backquote') {
     el.debug.hidden = !el.debug.hidden;
+    if (!el.debug.hidden) debugUsed = true;
     e.preventDefault();
     return;
   }
@@ -124,6 +126,7 @@ function beginRun() {
   paused = false;
   trail = { player: [], monster: [] };
   trailTimer = 0;
+  debugUsed = !el.debug.hidden; // left open from the last run, so this one starts tainted
 
   engine.beep(660, { delay: 0.0 });
   engine.beep(660, { delay: 0.6 });
@@ -147,12 +150,17 @@ function endRun() {
 
   const score = state.t;
   const previous = Number(localStorage.getItem(BEST_KEY)) || 0;
-  if (score > previous) localStorage.setItem(BEST_KEY, String(score));
-  const best = Math.max(score, previous);
+  // A run with the board visible isn't the game everyone else is playing, so it
+  // never touches the best score.
+  const counts = !debugUsed;
+  if (counts && score > previous) localStorage.setItem(BEST_KEY, String(score));
 
   el.final.textContent = score.toFixed(1);
-  el.best.textContent =
-    score > previous ? `new best` : `best ${best.toFixed(1)}`;
+  el.best.textContent = !counts
+    ? `debug run, not recorded`
+    : score > previous
+      ? `new best`
+      : `best ${previous.toFixed(1)}`;
   el.hud.hidden = true;
   el.over.hidden = false;
 }
