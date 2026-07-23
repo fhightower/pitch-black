@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/logic.js';
-import { projectToCanvas, canvasHeightFor, trailCount } from '../src/map.js';
+import {
+  projectToCanvas,
+  canvasHeightFor,
+  trailCount,
+  trailAge,
+  trailAlpha,
+  trailWidth,
+} from '../src/map.js';
 
 const BOARD = CONFIG.board;
 
@@ -41,6 +48,30 @@ test('a replay position draws that many samples', () => {
   const points = [0, 1, 2, 3, 4].map((i) => ({ x: i, y: i }));
   assert.equal(trailCount(points, 3), 3);
   assert.equal(trailCount(points, 3.9), 3); // partial samples do not appear early
+});
+
+test('age runs from the first sample to the last', () => {
+  assert.equal(trailAge(0, 5), 0);
+  assert.equal(trailAge(4, 5), 1);
+  assert.equal(trailAge(2, 5), 0.5);
+  assert.equal(trailAge(0, 1), 1); // a one-sample trail is all present, no history
+});
+
+test('the trail is nearly invisible at the start and full strength at the end', () => {
+  assert.ok(trailAlpha(0) < 0.1);
+  assert.equal(trailAlpha(1), 1);
+});
+
+test('the fade spends most of its range on the recent end', () => {
+  // Half way through the run the line is still much closer to invisible than
+  // to full strength — that is what makes the last seconds stand out.
+  assert.ok(trailAlpha(0.5) < 0.3);
+  assert.ok(trailAlpha(0.9) > 0.7);
+});
+
+test('the trail thickens as it ages', () => {
+  assert.ok(trailWidth(1) > trailWidth(0.5));
+  assert.ok(trailWidth(0.5) > trailWidth(0));
 });
 
 test('a replay position never runs off either end of the trail', () => {
